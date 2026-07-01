@@ -1,5 +1,5 @@
 [build]
-  base = "v1.0.1fileSpot"
+  base = "deployFileSpot"
   publish = "."
   functions = "netlify/functions"
   command = "node build/inject-env.js"
