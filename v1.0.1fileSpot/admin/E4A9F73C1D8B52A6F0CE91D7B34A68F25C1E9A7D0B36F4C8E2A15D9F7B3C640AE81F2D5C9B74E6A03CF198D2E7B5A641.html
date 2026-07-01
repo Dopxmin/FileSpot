@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>VELS Files — Admin</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700&display=swap"
+            rel="stylesheet" />
+        <link rel="stylesheet" href="../assets/filespot.css" />
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    </head>
+    <body>
+        <!-- Auth screen -->
+        <div id="auth-screen" class="auth-body">
+            <div class="auth-bg"></div>
+            <main class="auth-main">
+                <div class="auth-card" id="auth-card">
+                    <div class="auth-icon">
+                        <svg
+                            width="22"
+                            height="22"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            viewBox="0 0 24 24">
+                            <rect x="3" y="11" width="18" height="11" rx="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                    </div>
+
+                    <h1 class="auth-title">Admin</h1>
+                    <p class="auth-desc">
+                        Inicia sesión para acceder al panel de administración de <strong>VELS Files</strong>.
+                    </p>
+
+                    <div class="form-group">
+                        <label class="form-label">Correo</label>
+                        <input
+                            class="form-input"
+                            type="email"
+                            id="email-input"
+                            placeholder="admin@velspage.com"
+                            autocomplete="username" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Contraseña</label>
+                        <input
+                            class="form-input"
+                            type="password"
+                            id="pw-input"
+                            placeholder="••••••••"
+                            autocomplete="current-password"
+                            onkeydown="if (event.key === 'Enter') checkPw();" />
+                    </div>
+
+                    <p
+                        id="pw-error"
+                        style="
+                            font-size: var(--text-xs);
+                            color: var(--red);
+                            text-align: center;
+                            margin-bottom: var(--space-md);
+                            min-height: 1.2em;
+                        "></p>
+
+                    <button class="btn btn-accent btn-full" id="login-btn" onclick="checkPw()">Entrar</button>
+
+                    <a
+                        href="../index.html"
+                        class="btn-link small"
+                        style="text-align: center; margin-top: var(--space-lg)">
+                        ← Volver al inicio
+                    </a>
+                </div>
+            </main>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="dash-body hidden">
+            <header class="header scrolled">
+                <div class="container">
+                    <div class="header-inner">
+                        <span class="logo">VELS Files</span>
+                        <div class="header-user">
+                            <span class="header-email" id="header-email">Panel Admin</span>
+                            <a href="../index.html" class="btn btn-ghost btn-sm" style="text-decoration: none"
+                                >Ver sitio</a
+                            >
+                            <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="dash-main">
+                <div class="container">
+                    <div class="dash-welcome">
+                        <div>
+                            <h2 class="dash-title">Archivos</h2>
+                            <p class="dash-subtitle">Gestiona los archivos públicos disponibles para descarga</p>
+                        </div>
+                        <button class="btn btn-accent" onclick="openModal()">+ Subir archivo</button>
+                    </div>
+
+                    <div id="admin-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">📂</div>
+                            <h3>Sin archivos</h3>
+                            <p>Sube tu primer archivo con el botón de arriba</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Upload/edit modal -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal-card">
+                <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">×</button>
+                <h2 class="modal-title">Subir Archivo</h2>
+
+                <div class="form-group">
+                    <label class="form-label">Nombre <span class="required">*</span></label>
+                    <input
+                        class="form-input"
+                        type="text"
+                        id="f-name"
+                        placeholder="Ej: Pack de texturas HD v2"
+                        maxlength="80" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea
+                        class="form-input"
+                        id="f-desc"
+                        rows="3"
+                        placeholder="Describe el contenido, para qué sirve, requisitos, etc."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Archivo .zip <span class="required">*</span></label>
+                    <label class="file-drop">
+                        <input type="file" id="f-zip" accept=".zip" onchange="onFileChange('f-zip', 'zip-name')" />
+                        <p class="file-drop-text">📦 Haz clic para seleccionar el <strong>.zip</strong></p>
+                        <p class="file-drop-name" id="zip-name"></p>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Imagen de portada (ícono) <span class="required">*</span></label>
+                    <label class="file-drop">
+                        <input
+                            type="file"
+                            id="f-cover"
+                            accept="image/*"
+                            onchange="
+                                onFileChange('f-cover', 'cover-name');
+                                previewImg('f-cover', 'prev-cover');
+                            " />
+                        <p class="file-drop-text">🖼 Imagen cuadrada recomendada — aparece como ícono en la tarjeta</p>
+                        <p class="file-drop-name" id="cover-name"></p>
+                    </label>
+                    <img class="img-preview" id="prev-cover" alt="Preview portada" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Imagen de fondo (banner)</label>
+                    <label class="file-drop">
+                        <input
+                            type="file"
+                            id="f-bg"
+                            accept="image/*"
+                            onchange="
+                                onFileChange('f-bg', 'bg-name');
+                                previewImg('f-bg', 'prev-bg');
+                            " />
+                        <p class="file-drop-text">🌄 Se usa como banner de la tarjeta y fondo de la vista detalle</p>
+                        <p class="file-drop-name" id="bg-name"></p>
+                    </label>
+                    <img class="img-preview" id="prev-bg" alt="Preview fondo" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Enlace(s) de video</label>
+                    <div class="links-container" id="links-container">
+                        <div class="link-row">
+                            <input
+                                class="form-input"
+                                type="text"
+                                placeholder="https://www.tiktok.com/@usuario/video/..." />
+                            <button class="btn-rm-link" onclick="removeLink(this)" title="Quitar enlace">×</button>
+                        </div>
+                    </div>
+                    <button class="btn-add-link" onclick="addLink()">＋ Agregar otro enlace</button>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+                    <button class="btn btn-accent" id="upload-btn" onclick="doUpload()">Subir archivo</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            /* Supabase config */
+            const SUPABASE_URL = "__SUPABASE_URL__";
+            const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            const BUCKET_FILES = "filestore-files";
+            const BUCKET_IMAGES = "filestore-images";
+
+            let _editingId = null;
+            let _currentUser = null;
+
+            /* Auth */
+            async function checkAuth() {
+                const { data } = await supabase.auth.getSession();
+                if (data.session) {
+                    _currentUser = data.session.user;
+                    showDashboard();
+                }
+            }
+
+            async function checkPw() {
+                const email = document.getElementById("email-input").value.trim();
+                const pw = document.getElementById("pw-input").value;
+                const card = document.getElementById("auth-card");
+                const err = document.getElementById("pw-error");
+                const btn = document.getElementById("login-btn");
+
+                if (!email || !pw) {
+                    err.textContent = "Completa correo y contraseña";
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = "Entrando…";
+
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
+
+                btn.disabled = false;
+                btn.textContent = "Entrar";
+
+                if (error) {
+                    err.textContent = "Credenciales incorrectas";
+                    card.classList.remove("shake");
+                    void card.offsetWidth;
+                    card.classList.add("shake");
+                    setTimeout(() => card.classList.remove("shake"), 400);
+                    return;
+                }
+
+                _currentUser = data.user;
+                document.getElementById("pw-input").value = "";
+                err.textContent = "";
+                showDashboard();
+            }
+
+            function showDashboard() {
+                document.getElementById("auth-screen").classList.add("hidden");
+                document.getElementById("dashboard").classList.remove("hidden");
+                document.getElementById("header-email").textContent = _currentUser?.email || "Panel Admin";
+                renderAdmin();
+            }
+
+            async function logout() {
+                await supabase.auth.signOut();
+                _currentUser = null;
+                document.getElementById("dashboard").classList.add("hidden");
+                document.getElementById("auth-screen").classList.remove("hidden");
+                document.getElementById("email-input").value = "";
+                document.getElementById("pw-input").value = "";
+                document.getElementById("pw-error").textContent = "";
+            }
+
+            /* Admin file list */
+            async function renderAdmin() {
+                const list = document.getElementById("admin-list");
+                const { data: files, error } = await supabase
+                    .from("files")
+                    .select("*")
+                    .order("created_at", { ascending: false });
+
+                if (error) {
+                    showToast("Error al cargar archivos", "error");
+                    console.error(error);
+                    return;
+                }
+
+                if (!files.length) {
+                    list.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📂</div>
+                            <h3>Sin archivos</h3>
+                            <p>Sube tu primer archivo con el botón de arriba</p>
+                        </div>`;
+                    return;
+                }
+
+                list.innerHTML = files
+                    .map(
+                        (f) => `
+                        <div class="admin-file-item" onclick="editFile('${f.id}')">
+                        <img class="admin-file-thumb" src="${f.cover_url}" alt="">
+                        <div class="admin-file-info">
+                            <h4>${esc(f.name)}</h4>
+                            <p>
+                            ${f.links?.length || 0} enlace(s) &nbsp;·&nbsp;
+                            ${new Date(f.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}
+                            </p>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteFile('${f.id}')">Eliminar</button>
+                        </div>
+                    `,
+                    )
+                    .join("");
+            }
+
+            function pathFromPublicUrl(url, bucket) {
+                if (!url) return null;
+                const marker = `/storage/v1/object/public/${bucket}/`;
+                const idx = url.indexOf(marker);
+                if (idx === -1) return null;
+                return decodeURIComponent(url.slice(idx + marker.length));
+            }
+
+            async function deleteFile(id) {
+                if (!confirm("¿Eliminar este archivo permanentemente? Esta acción no se puede deshacer.")) return;
+
+                const { data: file } = await supabase.from("files").select("*").eq("id", id).single();
+
+                const removals = [];
+                const filePath = pathFromPublicUrl(file?.file_url, BUCKET_FILES);
+                const coverPath = pathFromPublicUrl(file?.cover_url, BUCKET_IMAGES);
+                const bgPath = pathFromPublicUrl(file?.bg_url, BUCKET_IMAGES);
+                if (filePath) removals.push(supabase.storage.from(BUCKET_FILES).remove([filePath]));
+                if (coverPath) removals.push(supabase.storage.from(BUCKET_IMAGES).remove([coverPath]));
+                if (bgPath && bgPath !== coverPath)
+                    removals.push(supabase.storage.from(BUCKET_IMAGES).remove([bgPath]));
+                await Promise.allSettled(removals);
+
+                const { error } = await supabase.from("files").delete().eq("id", id);
+                if (error) {
+                    showToast("Error al eliminar", "error");
+                    console.error(error);
+                    return;
+                }
+
+                renderAdmin();
+                showToast("Archivo eliminado");
+            }
+
+            /* Upload/edit modal */
+            function openModal(file = null) {
+                _editingId = file ? file.id : null;
+
+                document.getElementById("f-name").value = file ? file.name : "";
+                document.getElementById("f-desc").value = file ? file.description || "" : "";
+
+                ["f-zip", "f-cover", "f-bg"].forEach((id) => (document.getElementById(id).value = ""));
+                document.getElementById("zip-name").textContent = file
+                    ? file.file_name + " (actual, sube uno nuevo para reemplazar)"
+                    : "";
+                document.getElementById("cover-name").textContent = file
+                    ? "Imagen actual (sube una nueva para reemplazar)"
+                    : "";
+                document.getElementById("bg-name").textContent =
+                    file && file.bg_url ? "Imagen actual (sube una nueva para reemplazar)" : "";
+
+                const prevCover = document.getElementById("prev-cover");
+                const prevBg = document.getElementById("prev-bg");
+                if (file) {
+                    prevCover.src = file.cover_url;
+                    prevCover.style.display = "block";
+                    prevBg.src = file.bg_url || file.cover_url;
+                    prevBg.style.display = "block";
+                } else {
+                    prevCover.src = "";
+                    prevCover.style.display = "none";
+                    prevBg.src = "";
+                    prevBg.style.display = "none";
+                }
+
+                const linksContainer = document.getElementById("links-container");
+                const links = file && file.links && file.links.length ? file.links : [""];
+                linksContainer.innerHTML = links
+                    .map(
+                        (url) => `
+                        <div class="link-row">
+                        <input class="form-input" type="text" placeholder="https://www.tiktok.com/@usuario/video/..." value="${esc(url)}">
+                        <button class="btn-rm-link" onclick="removeLink(this)" title="Quitar enlace">×</button>
+                        </div>`,
+                    )
+                    .join("");
+
+                document.getElementById("upload-btn").disabled = false;
+                document.getElementById("upload-btn").textContent = file ? "Guardar cambios" : "Subir archivo";
+                document.querySelector(".modal-title").textContent = file ? "Editar Archivo" : "Subir Archivo";
+
+                document.getElementById("modal-overlay").classList.add("active");
+            }
+
+            async function editFile(id) {
+                const { data: file, error } = await supabase.from("files").select("*").eq("id", id).single();
+                if (error || !file) return;
+                openModal(file);
+            }
+
+            function closeModal() {
+                document.getElementById("modal-overlay").classList.remove("active");
+            }
+
+            document.getElementById("modal-overlay").addEventListener("click", (e) => {
+                if (e.target === e.currentTarget) closeModal();
+            });
+
+            function onFileChange(inputId, nameId) {
+                const f = document.getElementById(inputId).files[0];
+                document.getElementById(nameId).textContent = f ? f.name : "";
+            }
+
+            function previewImg(inputId, previewId) {
+                const f = document.getElementById(inputId).files[0];
+                if (!f) return;
+                const prev = document.getElementById(previewId);
+                if (prev.src && prev.src.startsWith("blob:")) URL.revokeObjectURL(prev.src);
+                prev.src = URL.createObjectURL(f);
+                prev.style.display = "block";
+            }
+
+            function addLink() {
+                const row = document.createElement("div");
+                row.className = "link-row";
+                row.innerHTML = `
+                    <input class="form-input" type="text" placeholder="https://www.tiktok.com/@usuario/video/...">
+                    <button class="btn-rm-link" onclick="removeLink(this)" title="Quitar enlace">×</button>`;
+                document.getElementById("links-container").appendChild(row);
+            }
+
+            function removeLink(btn) {
+                const container = document.getElementById("links-container");
+                const row = btn.closest(".link-row");
+                if (container.children.length <= 1) {
+                    row.querySelector("input").value = "";
+                } else {
+                    row.remove();
+                }
+            }
+
+            async function uploadToBucket(bucket, file) {
+                const ext = file.name.split(".").pop();
+                const path = `${crypto.randomUUID()}.${ext}`;
+                const { error } = await supabase.storage.from(bucket).upload(path, file, {
+                    cacheControl: "3600",
+                    upsert: false,
+                });
+                if (error) throw error;
+                const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+                return data.publicUrl;
+            }
+
+            async function doUpload() {
+                const name = document.getElementById("f-name").value.trim();
+                const description = document.getElementById("f-desc").value.trim();
+                const zip = document.getElementById("f-zip").files[0];
+                const cover = document.getElementById("f-cover").files[0];
+                const bg = document.getElementById("f-bg").files[0];
+
+                const isEdit = !!_editingId;
+                let existing = null;
+                if (isEdit) {
+                    const { data } = await supabase.from("files").select("*").eq("id", _editingId).single();
+                    existing = data;
+                }
+
+                if (!name) {
+                    showToast("Escribe el nombre del archivo", "error");
+                    return;
+                }
+                if (!isEdit && !zip) {
+                    showToast("Selecciona un archivo .zip", "error");
+                    return;
+                }
+                if (!isEdit && !cover) {
+                    showToast("Selecciona la imagen de portada", "error");
+                    return;
+                }
+
+                const links = [...document.querySelectorAll("#links-container .link-row input")]
+                    .map((i) => i.value.trim())
+                    .filter(Boolean);
+
+                const btn = document.getElementById("upload-btn");
+                btn.disabled = true;
+                btn.textContent = "Subiendo…";
+                showToast("Subiendo archivos…");
+
+                try {
+                    const [fileUrl, coverUrl, bgUrl] = await Promise.all([
+                        zip ? uploadToBucket(BUCKET_FILES, zip) : Promise.resolve(null),
+                        cover ? uploadToBucket(BUCKET_IMAGES, cover) : Promise.resolve(null),
+                        bg ? uploadToBucket(BUCKET_IMAGES, bg) : Promise.resolve(null),
+                    ]);
+
+                    const record = {
+                        name,
+                        description,
+                        file_name: zip ? zip.name : existing.file_name,
+                        file_url: fileUrl || existing.file_url,
+                        cover_url: coverUrl || existing.cover_url,
+                        bg_url: bgUrl || (existing ? existing.bg_url : null) || coverUrl || existing?.cover_url,
+                        links,
+                        updated_at: new Date().toISOString(),
+                    };
+
+                    let error;
+                    if (isEdit) {
+                        ({ error } = await supabase.from("files").update(record).eq("id", _editingId));
+                    } else {
+                        ({ error } = await supabase.from("files").insert(record));
+                    }
+
+                    if (error) throw error;
+
+                    closeModal();
+                    renderAdmin();
+                    showToast(isEdit ? "¡Cambios guardados!" : "¡Archivo subido correctamente!", "success");
+                } catch (err) {
+                    console.error("Upload error:", err);
+                    showToast("Error al guardar el archivo", "error");
+                    btn.disabled = false;
+                    btn.textContent = isEdit ? "Guardar cambios" : "Subir archivo";
+                }
+            }
+
+            /* Utils */
+            function esc(s) {
+                if (!s) return "";
+                return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            }
+
+            let _toastTimer;
+            function showToast(msg, type = "success") {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.className = `toast ${type} show`;
+                clearTimeout(_toastTimer);
+                _toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+            }
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeModal();
+            });
+
+            /* Init */
+            checkAuth();
+        </script>
+    </body>
+</html>

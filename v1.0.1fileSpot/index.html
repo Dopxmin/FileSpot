@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>VELS Files</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700&display=swap"
+            rel="stylesheet" />
+        <link rel="stylesheet" href="assets/filespot.css" />
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    </head>
+    <body>
+        <header class="header" id="header">
+            <div class="header-container header-content">
+                <a href="https://discord.com/invite/RcbvCPzZyv" class="logo"> VELS </a>
+
+                <nav class="desktop-nav">
+                    <a href="#">Inicio</a>
+                    <a href="#nosotros">Nosotros</a>
+                    <a href="#proyectos">Proyectos</a>
+                </nav>
+
+                <a href="https://discord.gg/RcbvCPzZyv" target="_blank" class="btn btn-primary desktop-only">
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                    Discord
+                </a>
+
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+
+            <nav class="mobile-nav" id="mobileNav">
+                <a href="#">Inicio</a>
+                <a href="#nosotros">Nosotros</a>
+                <a href="#proyectos">Proyectos</a>
+                <a href="https://discord.gg/RcbvCPzZyv" target="_blank" class="btn btn-primary"> Unirse a Discord </a>
+            </nav>
+        </header>
+
+        <main class="page-main">
+            <div class="container">
+                <div class="section-bar">
+                    <h2>ARCHIVOS</h2>
+                    <p>Haz clic en cualquier archivo para ver detalles y descargar</p>
+                </div>
+                <div class="files-grid" id="files-grid">
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <h3>Cargando…</h3>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div id="detail-overlay" class="detail-overlay hidden">
+            <div class="detail-hero">
+                <img id="d-bg" class="detail-hero-bg" src="" alt="" />
+                <div class="detail-hero-grad"></div>
+                <div class="detail-hero-inner container">
+                    <img id="d-cover" class="detail-cover" src="" alt="" />
+                    <div>
+                        <h1 class="detail-title" id="d-title"></h1>
+                        <span class="detail-tag">Archivo ZIP</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-body">
+                <div class="detail-actions">
+                    <button class="btn btn-ghost" onclick="closeDetail()">← Volver</button>
+                    <button class="btn btn-accent" id="d-dl-btn">⬇ Descargar</button>
+                </div>
+
+                <p class="section-heading">Descripción</p>
+                <p class="detail-description" id="d-desc"></p>
+
+                <div id="d-videos-sec" class="videos-section" style="display: none">
+                    <p class="section-heading">Videos donde se usa este archivo</p>
+                    <div class="videos-grid" id="d-videos"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            /* Supabase config */
+            const SUPABASE_URL = "__SUPABASE_URL__";
+            const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            let _files = [];
+
+            /* Mobile menu toggle */
+            const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+            const mobileNav = document.getElementById("mobileNav");
+            mobileMenuBtn.addEventListener("click", () => {
+                mobileMenuBtn.classList.toggle("active");
+                mobileNav.classList.toggle("active");
+            });
+            mobileNav.querySelectorAll("a").forEach((link) => {
+                link.addEventListener("click", () => {
+                    mobileMenuBtn.classList.remove("active");
+                    mobileNav.classList.remove("active");
+                });
+            });
+
+            const header = document.getElementById("header");
+            window.addEventListener("scroll", () => {
+                header.classList.toggle("scrolled", window.scrollY > 50);
+            });
+
+            /* Render public grid */
+            async function renderGrid() {
+                const grid = document.getElementById("files-grid");
+                const { data: files, error } = await supabase
+                    .from("files")
+                    .select("*")
+                    .order("created_at", { ascending: false });
+
+                if (error) {
+                    console.error(error);
+                    grid.innerHTML = `
+                    <div class="empty-state">
+                        <h3>Error al cargar archivos</h3>
+                        <p>Intenta recargar la página</p>
+                    </div>`;
+                    return;
+                }
+
+                _files = files;
+
+                if (!files.length) {
+                    grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <h3>No hay archivos aún</h3>
+                        <p>El administrador puede subir archivos desde el panel de admin</p>
+                    </div>`;
+                    return;
+                }
+
+                grid.innerHTML = files
+                    .map(
+                        (f) => `
+                        <div class="file-card" onclick="openDetail('${f.id}')">
+                        <img class="card-banner" src="${f.bg_url || f.cover_url}" alt="${esc(f.name)}" loading="lazy">
+                        <div class="card-body">
+                            <img class="card-thumb" src="${f.cover_url}" alt="" loading="lazy">
+                            <div class="card-meta">
+                            <h3>${esc(f.name)}</h3>
+                            <p>${esc(f.description)}</p>
+                            ${
+                                f.links?.length
+                                    ? `<span class="card-badge">▶ ${f.links.length} video${f.links.length > 1 ? "s" : ""}</span>`
+                                    : ""
+                            }
+                            </div>
+                        </div>
+                        </div>
+                    `,
+                    )
+                    .join("");
+            }
+
+            /* Detail view */
+            async function openDetail(id) {
+                const f = _files.find((x) => x.id === id);
+                if (!f) return;
+
+                document.getElementById("d-bg").src = f.bg_url || f.cover_url;
+                document.getElementById("d-cover").src = f.cover_url;
+                document.getElementById("d-title").textContent = f.name;
+                document.getElementById("d-desc").textContent = f.description || "";
+
+                document.getElementById("d-dl-btn").onclick = () => downloadFile(f);
+
+                const vsec = document.getElementById("d-videos-sec");
+                const vgrid = document.getElementById("d-videos");
+                if (f.links?.length) {
+                    vsec.style.display = "";
+                    vgrid.innerHTML = `<div class="empty-state" style="padding:24px;">Cargando videos…</div>`;
+                    const embeds = await Promise.all(f.links.map(buildEmbed));
+                    vgrid.innerHTML = embeds.join("");
+                } else {
+                    vsec.style.display = "none";
+                }
+
+                document.getElementById("detail-overlay").classList.remove("hidden");
+                window.scrollTo(0, 0);
+            }
+
+            function closeDetail() {
+                document.getElementById("detail-overlay").classList.add("hidden");
+            }
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeDetail();
+            });
+
+            /* Build video embed or link card */
+            async function buildEmbed(url) {
+                const ttMatch = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
+                if (ttMatch) {
+                    try {
+                        const res = await fetch(`/.netlify/functions/tiktok-oembed?url=${encodeURIComponent(url)}`);
+                        const data = await res.json();
+                        return `<a class="tt-wrap" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+                            <img class="tt-thumb" src="${data.thumbnail_url}" alt="${esc(data.title || "")}" loading="lazy">
+                            <div class="tt-play">▶</div>
+                            <div class="tt-caption">${esc(data.title || "")}</div>
+                        </a>`;
+                    } catch (err) {
+                        console.error("oEmbed error:", err);
+                    }
+                }
+
+                let icon = "🔗";
+                if (/youtube\.com|youtu\.be/.test(url)) icon = "▶";
+                if (/instagram\.com/.test(url)) icon = "📸";
+                if (/twitter\.com|x\.com/.test(url)) icon = "🐦";
+
+                return `<a class="link-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+                            <div class="link-icon">${icon}</div>
+                            <span>${esc(url)}</span>
+                        </a>`;
+            }
+
+            /* Download ZIP */
+            function downloadFile(f) {
+                const a = document.createElement("a");
+                a.href = f.file_url;
+                a.download = f.file_name || f.name.replace(/[^a-zA-Z0-9_-]/g, "_") + ".zip";
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast("Descarga iniciada");
+            }
+
+            /* Utils */
+            function esc(s) {
+                if (!s) return "";
+                return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            }
+
+            let _toastTimer;
+            function showToast(msg, type = "success") {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.className = `toast ${type} show`;
+                clearTimeout(_toastTimer);
+                _toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+            }
+
+            /* Init */
+            renderGrid();
+        </script>
+    </body>
+</html>
