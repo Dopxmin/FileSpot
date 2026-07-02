@@ -3,7 +3,11 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>VELS Files</title>
+        <title>VELS FS | Archivos</title>
+        <link rel="icon" href="favicon.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
             href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700&display=swap"
@@ -12,17 +16,17 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     </head>
     <body>
-        <header class="header" id="header">
-            <div class="header-container header-content">
-                <a href="https://discord.com/invite/RcbvCPzZyv" class="logo"> VELS </a>
+        <header class="vels-header" id="header">
+            <div class="vels-header-container">
+                <a href="https://discord.com/invite/RcbvCPzZyv" class="vels-logo">VELS FileSpot</a>
 
-                <nav class="desktop-nav">
+                <nav class="vels-desktop-nav">
                     <a href="#">Inicio</a>
                     <a href="#nosotros">Nosotros</a>
                     <a href="#proyectos">Proyectos</a>
                 </nav>
 
-                <a href="https://discord.gg/RcbvCPzZyv" target="_blank" class="btn btn-primary desktop-only">
+                <a href="https://discord.gg/RcbvCPzZyv" target="_blank" class="vels-btn-primary">
                     <svg
                         width="20"
                         height="20"
@@ -39,16 +43,16 @@
                     Discord
                 </a>
 
-                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+                <button class="vels-mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
                     <span></span><span></span><span></span>
                 </button>
             </div>
 
-            <nav class="mobile-nav" id="mobileNav">
+            <nav class="vels-mobile-nav" id="mobileNav">
                 <a href="#">Inicio</a>
                 <a href="#nosotros">Nosotros</a>
                 <a href="#proyectos">Proyectos</a>
-                <a href="https://discord.gg/RcbvCPzZyv" target="_blank" class="btn btn-primary"> Unirse a Discord </a>
+                <a href="https://discord.gg/RcbvCPzZyv" target="_blank">Unirse a Discord</a>
             </nav>
         </header>
 
@@ -99,6 +103,34 @@
         <div class="toast" id="toast"></div>
 
         <script>
+            // Mobile menu toggle
+            const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+            const mobileNav = document.getElementById("mobileNav");
+
+            mobileMenuBtn.addEventListener("click", () => {
+                mobileMenuBtn.classList.toggle("active");
+                mobileNav.classList.toggle("active");
+            });
+
+            // Close mobile menu (clicking a link)
+            const mobileLinks = mobileNav.querySelectorAll("a");
+            mobileLinks.forEach((link) => {
+                link.addEventListener("click", () => {
+                    mobileMenuBtn.classList.remove("active");
+                    mobileNav.classList.remove("active");
+                });
+            });
+
+            // Header scroll effect
+            const header = document.getElementById("header");
+            window.addEventListener("scroll", () => {
+                if (window.scrollY > 50) {
+                    header.classList.add("scrolled");
+                } else {
+                    header.classList.remove("scrolled");
+                }
+            });
+
             /* ════════════════════════════════════
                SUPABASE CONFIG
             ════════════════════════════════════ */
@@ -107,25 +139,6 @@
             const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
             let _files = [];
-
-            /* Mobile menu toggle */
-            const mobileMenuBtn = document.getElementById("mobileMenuBtn");
-            const mobileNav = document.getElementById("mobileNav");
-            mobileMenuBtn.addEventListener("click", () => {
-                mobileMenuBtn.classList.toggle("active");
-                mobileNav.classList.toggle("active");
-            });
-            mobileNav.querySelectorAll("a").forEach((link) => {
-                link.addEventListener("click", () => {
-                    mobileMenuBtn.classList.remove("active");
-                    mobileNav.classList.remove("active");
-                });
-            });
-
-            const header = document.getElementById("header");
-            window.addEventListener("scroll", () => {
-                header.classList.toggle("scrolled", window.scrollY > 50);
-            });
 
             /* RENDER PUBLIC GRID */
             async function renderGrid() {
