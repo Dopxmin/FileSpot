@@ -476,6 +476,38 @@
                 return data.publicUrl;
             }
 
+            async function uploadZipToR2(file) {
+                const {
+                    data: { session },
+                } = await sb.auth.getSession();
+                if (!session) throw new Error("No autenticado");
+
+                const presignRes = await fetch("/.netlify/functions/r2-presign", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    body: JSON.stringify({ fileName: file.name, contentType: file.type || "application/zip" }),
+                });
+
+                if (!presignRes.ok) {
+                    const errBody = await presignRes.json().catch(() => ({}));
+                    throw new Error(errBody.error || "No se pudo obtener la URL de subida");
+                }
+                const { uploadUrl, publicUrl } = await presignRes.json();
+
+                const uploadRes = await fetch(uploadUrl, {
+                    method: "PUT",
+                    headers: { "Content-Type": file.type || "application/zip" },
+                    body: file,
+                });
+
+                if (!uploadRes.ok) throw new Error("Falló la subida a R2");
+
+                return publicUrl;
+            }
+
             /* ── Submit (crear o editar) ── */
             async function doUpload() {
                 const name = document.getElementById("f-name").value.trim();
@@ -515,7 +547,7 @@
 
                 try {
                     const [fileUrl, coverUrl, bgUrl] = await Promise.all([
-                        zip ? uploadToBucket(BUCKET_FILES, zip) : Promise.resolve(null),
+                        zip ? uploadZipToR2(zip) : Promise.resolve(null),
                         cover ? uploadToBucket(BUCKET_IMAGES, cover) : Promise.resolve(null),
                         bg ? uploadToBucket(BUCKET_IMAGES, bg) : Promise.resolve(null),
                     ]);
