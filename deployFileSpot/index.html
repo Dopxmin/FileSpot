@@ -130,7 +130,7 @@
             /* RENDER PUBLIC GRID */
             async function renderGrid() {
                 const grid = document.getElementById("files-grid");
-                const { data: files, error } = await supabase
+                const { data: files, error } = await sb
                     .from("files")
                     .select("*")
                     .order("created_at", { ascending: false });
