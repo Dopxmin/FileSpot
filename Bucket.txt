@@ -1,0 +1,14 @@
+Token Value:
+cfat_9mPVBwBN8A5LlW1O3hW0fCL3lwXuo2pGhjcgLikka4937b8a
+
+S3 clients:
+
+Access key ID:
+e8d769d66198e079225a71169abfaf51
+
+Secret Access Key:
+b76ea891bac6bfd3f7c9d1152a0128193d88b9bf154ec392b9903b706c001395
+
+Endpoint
+Default:
+https://e2fe3070a021b0a5fd60128666ddff9f.r2.cloudflarestorage.com
