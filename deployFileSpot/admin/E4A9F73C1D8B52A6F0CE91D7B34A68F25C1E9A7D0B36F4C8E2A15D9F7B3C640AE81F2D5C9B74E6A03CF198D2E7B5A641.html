@@ -289,7 +289,7 @@
             ════════════════════════════════════ */
             async function renderAdmin() {
                 const list = document.getElementById("admin-list");
-                const { data: files, error } = await supabase
+                const { data: files, error } = await sb
                     .from("files")
                     .select("*")
                     .order("created_at", { ascending: false });
