@@ -7,5 +7,5 @@
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "SUPABASE_ANON_KEY,SUPABASE_URL"
 
-[build.processing.html]
-  pretty_urls = false
+[build.processing]
+  skip_processing = true
