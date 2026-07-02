@@ -60,7 +60,7 @@
                 </div>
                 <div class="files-grid" id="files-grid">
                     <div class="empty-state">
-                        <div class="empty-icon">📭</div>
+                        <img src="assets/img/empty.png" alt="No hay archivos" class="empty-icon" />
                         <h3>Cargando…</h3>
                     </div>
                 </div>
@@ -150,7 +150,7 @@
                 if (!files.length) {
                     grid.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-icon">📭</div>
+                        <img class="empty-icon" src="assets/img/empty.png" alt="No hay archivos"/>
                         <h3>No hay archivos aún</h3>
                         <p>El administrador puede subir archivos desde el panel de admin</p>
                     </div>`;
