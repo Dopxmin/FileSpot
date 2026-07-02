@@ -149,7 +149,7 @@
     --backdrop-auth: blur(28px);
 
     /* Z-Indices */
-    --z-header: 200;
+    --z-header: 400;
     --z-detail: 300;
     --z-modal: 500;
     --z-toast: 1000;
@@ -211,7 +211,7 @@ img {
     right: 0;
     z-index: var(--z-header);
     height: var(--header-height);
-    background: rgba(16, 22, 48, 0.7);
+    background: rgba(16, 22, 48, 0.9);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid transparent;
@@ -810,15 +810,20 @@ textarea.form-input {
     display: flex;
     gap: 12px;
     align-items: flex-start;
+    position: relative;
 }
 .card-thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-md);
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-lg);
     object-fit: cover;
     flex-shrink: 0;
-    border: 1px solid var(--glass-border);
+    border: 2px solid var(--dark-mid);
     background: var(--dark-light);
+    margin-top: -46px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    position: relative;
+    z-index: 1;
 }
 .card-meta {
     flex: 1;
@@ -895,6 +900,7 @@ textarea.form-input {
 .detail-hero {
     position: relative;
     height: 75vh;
+    margin-top: var(--header-h);
     overflow: hidden;
 }
 .detail-hero-bg {
@@ -1206,7 +1212,7 @@ textarea.form-input {
         grid-template-columns: 1fr;
     }
     .detail-hero {
-        height: 50vh;
+        height: calc(50vh - var(--header-h));
     }
     .detail-cover {
         width: 100px;
