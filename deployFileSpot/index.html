@@ -99,10 +99,12 @@
         <div class="toast" id="toast"></div>
 
         <script>
-            /* Supabase config */
+            /* ════════════════════════════════════
+               SUPABASE CONFIG
+            ════════════════════════════════════ */
             const SUPABASE_URL = "__SUPABASE_URL__";
             const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
-            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
             let _files = [];
 
@@ -125,7 +127,7 @@
                 header.classList.toggle("scrolled", window.scrollY > 50);
             });
 
-            /* Render public grid */
+            /* RENDER PUBLIC GRID */
             async function renderGrid() {
                 const grid = document.getElementById("files-grid");
                 const { data: files, error } = await supabase
@@ -178,7 +180,7 @@
                     .join("");
             }
 
-            /* Detail view */
+            /* DETAIL VIEW */
             async function openDetail(id) {
                 const f = _files.find((x) => x.id === id);
                 if (!f) return;
@@ -213,7 +215,7 @@
                 if (e.key === "Escape") closeDetail();
             });
 
-            /* Build video embed or link card */
+            /* ── Build video embed (thumbnail via oEmbed proxy) or link card ── */
             async function buildEmbed(url) {
                 const ttMatch = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
                 if (ttMatch) {
@@ -241,7 +243,7 @@
                         </a>`;
             }
 
-            /* Download ZIP */
+            /* ── Download ZIP directo desde Storage público ── */
             function downloadFile(f) {
                 const a = document.createElement("a");
                 a.href = f.file_url;
@@ -254,7 +256,7 @@
                 showToast("Descarga iniciada");
             }
 
-            /* Utils */
+            /* UTILS */
             function esc(s) {
                 if (!s) return "";
                 return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -269,7 +271,7 @@
                 _toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
             }
 
-            /* Init */
+            /* INIT */
             renderGrid();
         </script>
     </body>
