@@ -90,17 +90,29 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDetail();
 });
 
-/* ── Download ZIP directo desde Storage público ── */
-function downloadFile(f) {
-    const a = document.createElement("a");
-    a.href = f.file_url;
-    a.download = f.file_name || f.name.replace(/[^a-zA-Z0-9_-]/g, "_") + ".zip";
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast("Descarga iniciada");
+/* ── Download ZIP — se descarga como blob para forzar el nombre correcto,
+   ya que el atributo `download` del navegador se ignora en links cross-origin ── */
+async function downloadFile(f) {
+    try {
+        showToast("Preparando descarga…");
+        const res = await fetch(f.file_url);
+        if (!res.ok) throw new Error("No se pudo descargar el archivo");
+        const blob = await res.blob();
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = f.file_name || f.name.replace(/[^a-zA-Z0-9_-]/g, "_") + ".zip";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+
+        showToast("Descarga iniciada");
+    } catch (err) {
+        console.error(err);
+        showToast("Error al descargar", "error");
+    }
 }
 
 /* ── INIT ── */

@@ -37,8 +37,17 @@ exports.handler = async (event) => {
             return { statusCode: 400, body: JSON.stringify({ error: "Falta fileName" }) };
         }
 
-        const ext = fileName.split(".").pop();
-        const key = `${crypto.randomUUID()}.${ext}`;
+        function sanitizeFileName(name) {
+            return name
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim()
+                .replace(/\s+/g, "_")
+                .replace(/[^a-zA-Z0-9._-]/g, "");
+        }
+
+        const safeName = sanitizeFileName(fileName);
+        const key = `${Date.now()}-${safeName}`;
 
         // ── 3. Generar la URL prefirmada ──
         const s3 = new S3Client({
