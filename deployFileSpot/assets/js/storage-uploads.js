@@ -1,7 +1,32 @@
 /* ════════════════════════════════════
    STORAGE UPLOADS
    Requiere: supabase-client.js cargado antes
+   (uploadZipToR2 con wrapping requiere JSZip cargado antes)
 ════════════════════════════════════ */
+
+/* ── Sanitiza un nombre para usarlo como nombre de archivo ── */
+function sanitizeFileName(name) {
+    return name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // quita acentos
+        .trim()
+        .replace(/\s+/g, "_") // espacios -> _
+        .replace(/[^a-zA-Z0-9._-]/g, "") // quita caracteres raros
+        .toLowerCase();
+}
+
+/* ── Envuelve un ZIP dentro de otro ZIP, nombrado con displayName ──
+   Conserva el nombre original del archivo adentro. */
+async function wrapZipWithName(originalFile, displayName) {
+    const zip = new JSZip();
+    zip.file(originalFile.name, originalFile);
+
+    const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+    // STORE = sin recompresión, el zip original ya viene comprimido
+
+    const safeName = sanitizeFileName(displayName);
+    return new File([blob], `${safeName}.zip`, { type: "application/zip" });
+}
 
 /* ── Sube un archivo a un bucket de Supabase Storage y devuelve su URL pública ── */
 async function uploadToBucket(bucket, file) {

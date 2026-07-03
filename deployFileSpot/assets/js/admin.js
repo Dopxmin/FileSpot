@@ -274,8 +274,10 @@ async function doUpload() {
     showToast("Subiendo archivos…");
 
     try {
+        const wrappedZip = zip ? await wrapZipWithName(zip, name) : null;
+
         const [fileUrl, coverUrl, bgUrl] = await Promise.all([
-            zip ? uploadZipToR2(zip) : Promise.resolve(null),
+            wrappedZip ? uploadZipToR2(wrappedZip) : Promise.resolve(null),
             cover ? uploadToBucket(BUCKET_IMAGES, cover) : Promise.resolve(null),
             bg ? uploadToBucket(BUCKET_IMAGES, bg) : Promise.resolve(null),
         ]);
@@ -283,7 +285,7 @@ async function doUpload() {
         const record = {
             name,
             description,
-            file_name: zip ? zip.name : existing.file_name,
+            file_name: wrappedZip ? wrappedZip.name : existing.file_name,
             file_url: fileUrl || existing.file_url,
             cover_url: coverUrl || existing.cover_url,
             bg_url: bgUrl || (existing ? existing.bg_url : null) || coverUrl || existing?.cover_url,
