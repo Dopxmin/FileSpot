@@ -1,3 +1,8 @@
+// build/inject-env.js
+// Reemplaza los placeholders __SUPABASE_URL__ y __SUPABASE_ANON_KEY__
+// usando las variables de entorno de Netlify.
+// Ahora también parchea assets/js/supabase-client.js (antes solo HTML).
+
 const fs = require("fs");
 const path = require("path");
 
@@ -9,15 +14,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     process.exit(1);
 }
 
-const FILES_TO_PATCH = [
-    path.join(__dirname, "..", "index.html"),
-    path.join(
-        __dirname,
-        "..",
-        "admin",
-        "E4A9F73C1D8B52A6F0CE91D7B34A68F25C1E9A7D0B36F4C8E2A15D9F7B3C640AE81F2D5C9B74E6A03CF198D2E7B5A641.html",
-    ),
-];
+// Ya NO hace falta parchear index.html ni admin.html directamente,
+// las credenciales ahora solo viven en supabase-client.js.
+const FILES_TO_PATCH = [path.join(__dirname, "..", "assets", "js", "supabase-client.js")];
 
 for (const filePath of FILES_TO_PATCH) {
     if (!fs.existsSync(filePath)) {
