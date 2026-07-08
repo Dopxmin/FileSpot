@@ -4,6 +4,8 @@
 ════════════════════════════════════ */
 
 let _files = [];
+let _currentGallery = [];
+let _currentGalleryIdx = 0;
 
 /* RENDER PUBLIC GRID */
 async function renderGrid() {
@@ -67,6 +69,22 @@ async function openDetail(id) {
 
     document.getElementById("d-dl-btn").onclick = () => downloadFile(f);
 
+    const gsec = document.getElementById("d-gallery-sec");
+    const ggrid = document.getElementById("d-gallery");
+    if (f.gallery?.length) {
+        gsec.style.display = "";
+        _currentGallery = f.gallery;
+        ggrid.innerHTML = f.gallery
+            .map(
+                (url, i) =>
+                    `<img class="gallery-thumb" src="${url}" alt="Vista previa ${i + 1}" loading="lazy" onclick="openLightbox(${i})">`,
+            )
+            .join("");
+    } else {
+        gsec.style.display = "none";
+        _currentGallery = [];
+    }
+
     const vsec = document.getElementById("d-videos-sec");
     const vgrid = document.getElementById("d-videos");
     if (f.links?.length) {
@@ -86,7 +104,30 @@ function closeDetail() {
     document.getElementById("detail-overlay").classList.add("hidden");
 }
 
+/* ── Lightbox de galería ── */
+function openLightbox(i) {
+    if (!_currentGallery.length) return;
+    _currentGalleryIdx = i;
+    document.getElementById("lightbox-img").src = _currentGallery[i];
+    document.getElementById("lightbox-overlay").classList.remove("hidden");
+}
+function closeLightbox() {
+    document.getElementById("lightbox-overlay").classList.add("hidden");
+}
+function lightboxNav(delta) {
+    if (!_currentGallery.length) return;
+    _currentGalleryIdx = (_currentGalleryIdx + delta + _currentGallery.length) % _currentGallery.length;
+    document.getElementById("lightbox-img").src = _currentGallery[_currentGalleryIdx];
+}
+
 document.addEventListener("keydown", (e) => {
+    const lightboxOpen = !document.getElementById("lightbox-overlay").classList.contains("hidden");
+    if (lightboxOpen) {
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") lightboxNav(-1);
+        if (e.key === "ArrowRight") lightboxNav(1);
+        return;
+    }
     if (e.key === "Escape") closeDetail();
 });
 

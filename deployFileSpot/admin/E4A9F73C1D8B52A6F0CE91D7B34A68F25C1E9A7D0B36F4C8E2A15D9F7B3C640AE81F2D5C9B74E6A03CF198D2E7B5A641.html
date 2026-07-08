@@ -186,6 +186,23 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label">Galería de imágenes</label>
+                    <label class="file-drop">
+                        <input
+                            type="file"
+                            id="f-gallery"
+                            accept="image/*"
+                            multiple
+                            onchange="
+                                onGalleryFilesAdded(this.files);
+                                this.value = '';
+                            " />
+                        <p class="file-drop-text">🖼 Agrega vistas previas del contenido — arrastra para reordenar</p>
+                    </label>
+                    <div class="gallery-list" id="gallery-list"></div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label">Enlace(s) de video</label>
                     <div class="links-container" id="links-container">
                         <div class="link-row">

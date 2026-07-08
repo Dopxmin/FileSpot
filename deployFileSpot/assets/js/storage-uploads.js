@@ -28,21 +28,60 @@ async function wrapZipWithName(originalFile, displayName) {
     return new File([blob], `${safeName}.zip`, { type: "application/zip" });
 }
 
-/* ── Sube un archivo a un bucket de Supabase Storage y devuelve su URL pública ── */
-async function uploadToBucket(bucket, file) {
+/* ── Helper genérico: sube un archivo vía XHR reportando progreso real ── */
+function xhrUpload({ method, url, headers, file, onProgress }) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        Object.entries(headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+
+        xhr.upload.onprogress = (e) => {
+            if (onProgress) onProgress(e.lengthComputable ? e.loaded : 0, e.lengthComputable ? e.total : file.size);
+        };
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                if (onProgress) onProgress(file.size, file.size); // asegura 100% de este archivo
+                resolve(xhr.response);
+            } else {
+                reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText}`));
+            }
+        };
+        xhr.onerror = () => reject(new Error("Error de red durante la subida"));
+        xhr.send(file);
+    });
+}
+
+/* ── Sube un archivo a un bucket de Supabase Storage y devuelve su URL pública ──
+   onProgress(loadedBytes) es opcional, se llama conforme avanza la subida. */
+async function uploadToBucket(bucket, file, onProgress) {
     const ext = file.name.split(".").pop();
     const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await sb.storage.from(bucket).upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
+
+    const {
+        data: { session },
+    } = await sb.auth.getSession();
+    const token = session?.access_token || SUPABASE_ANON_KEY;
+
+    await xhrUpload({
+        method: "POST",
+        url: `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            apikey: SUPABASE_ANON_KEY,
+            "Content-Type": file.type || "application/octet-stream",
+            "x-upsert": "false",
+        },
+        file,
+        onProgress,
     });
-    if (error) throw error;
+
     const { data } = sb.storage.from(bucket).getPublicUrl(path);
     return data.publicUrl;
 }
 
-/* ── Sube un ZIP a Cloudflare R2 vía URL prefirmada (protegida por sesión de Supabase) ── */
-async function uploadZipToR2(file) {
+/* ── Sube un ZIP a Cloudflare R2 vía URL prefirmada (protegida por sesión de Supabase) ──
+   onProgress(loadedBytes) es opcional. */
+async function uploadZipToR2(file, onProgress) {
     const {
         data: { session },
     } = await sb.auth.getSession();
@@ -63,13 +102,13 @@ async function uploadZipToR2(file) {
     }
     const { uploadUrl, publicUrl } = await presignRes.json();
 
-    const uploadRes = await fetch(uploadUrl, {
+    await xhrUpload({
         method: "PUT",
+        url: uploadUrl,
         headers: { "Content-Type": file.type || "application/zip" },
-        body: file,
+        file,
+        onProgress,
     });
-
-    if (!uploadRes.ok) throw new Error("Falló la subida a R2");
 
     return publicUrl;
 }

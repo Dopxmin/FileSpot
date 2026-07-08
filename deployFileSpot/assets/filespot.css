@@ -1281,3 +1281,161 @@ textarea.form-input {
         grid-template-columns: 1fr;
     }
 }
+
+/* ════════════════════════════════════
+   GALLERY + DRAG&DROP + UPLOAD PROGRESS
+   Agregar al final de filespot.css
+════════════════════════════════════ */
+
+/* ── Detalle público: sección galería ── */
+.gallery-section {
+    margin-bottom: 40px;
+}
+.gallery-viewer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.gallery-thumb {
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    cursor: pointer;
+    transition:
+        transform var(--transition-fast),
+        border-color var(--transition-fast);
+    background: var(--dark-light);
+}
+.gallery-thumb:hover {
+    transform: translateY(-2px);
+    border-color: rgba(232, 237, 242, 0.3);
+}
+@media (max-width: 680px) {
+    .gallery-thumb {
+        width: 68px;
+        height: 68px;
+    }
+}
+
+/* ── Lightbox ── */
+.lightbox-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    background: rgba(10, 14, 30, 0.92);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+.lightbox-overlay.hidden {
+    display: none;
+}
+.lightbox-img {
+    max-width: min(90vw, 900px);
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+}
+.lightbox-close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-hover);
+    border: 1px solid var(--border-default);
+    color: var(--text);
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+.lightbox-nav {
+    background: var(--surface-hover);
+    border: 1px solid var(--border-default);
+    color: var(--text);
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    font-size: 1.5rem;
+    cursor: pointer;
+    margin: 0 1rem;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.lightbox-nav:hover {
+    background: var(--surface-hover-strong);
+}
+
+/* ── Admin: galería en el modal ── */
+.gallery-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+.gallery-item {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    cursor: grab;
+    background: var(--dark-light);
+    transition:
+        opacity var(--transition-fast),
+        border-color var(--transition-fast);
+}
+.gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+.gallery-item.dragging {
+    opacity: 0.35;
+    border-color: var(--border-focus);
+}
+.gallery-item-rm {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(10, 14, 30, 0.8);
+    border: none;
+    color: var(--text);
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.gallery-item-rm:hover {
+    background: var(--red);
+}
+
+/* ── Botón de subida con barra de progreso ── */
+.btn-accent.uploading {
+    --upload-progress: 0%;
+    position: relative;
+    background:
+        linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.32) 0%,
+            rgba(255, 255, 255, 0.32) var(--upload-progress),
+            transparent var(--upload-progress),
+            transparent 100%
+        ),
+        var(--gradient-accent);
+    transition: none;
+}

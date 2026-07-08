@@ -6,6 +6,13 @@
 let _editingId = null;
 let _currentUser = null;
 
+/* _galleryState: array ordenado de items de galería.
+   Cada item: { url: string|null, file: File|null, preview: string } 
+   - url presente = imagen ya subida (viene de la BD)
+   - file presente = imagen nueva pendiente de subir */
+let _galleryState = [];
+let _dragSrcIdx = null;
+
 /* ── AUTH ── */
 async function checkAuth() {
     const { data } = await sb.auth.getSession();
@@ -97,6 +104,7 @@ async function renderAdmin() {
                 <h4>${esc(f.name)}</h4>
                 <p>
                 ${f.links?.length || 0} enlace(s) &nbsp;·&nbsp;
+                ${f.gallery?.length || 0} imagen(es) &nbsp;·&nbsp;
                 ${new Date(f.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}
                 </p>
             </div>
@@ -128,6 +136,12 @@ async function deleteFile(id) {
     if (filePath) removals.push(sb.storage.from(BUCKET_FILES).remove([filePath]));
     if (coverPath) removals.push(sb.storage.from(BUCKET_IMAGES).remove([coverPath]));
     if (bgPath && bgPath !== coverPath) removals.push(sb.storage.from(BUCKET_IMAGES).remove([bgPath]));
+
+    (file?.gallery || []).forEach((url) => {
+        const p = pathFromPublicUrl(url, BUCKET_IMAGES);
+        if (p && p !== coverPath && p !== bgPath) removals.push(sb.storage.from(BUCKET_IMAGES).remove([p]));
+    });
+
     await Promise.allSettled(removals);
 
     const { error } = await sb.from("files").delete().eq("id", id);
@@ -141,6 +155,73 @@ async function deleteFile(id) {
     showToast("Archivo eliminado");
 }
 
+/* ── GALERÍA (drag & drop) ── */
+function resetGalleryState(existingUrls = []) {
+    // libera blobs de previews que ya no se usan
+    _galleryState.forEach((it) => {
+        if (it.file && it.preview) URL.revokeObjectURL(it.preview);
+    });
+    _galleryState = existingUrls.map((url) => ({ url, file: null, preview: url }));
+    renderGalleryList();
+}
+
+function onGalleryFilesAdded(fileList) {
+    [...fileList].forEach((file) => {
+        _galleryState.push({ url: null, file, preview: URL.createObjectURL(file) });
+    });
+    renderGalleryList();
+}
+
+function removeGalleryItem(i) {
+    const it = _galleryState[i];
+    if (it.file && it.preview) URL.revokeObjectURL(it.preview);
+    _galleryState.splice(i, 1);
+    renderGalleryList();
+}
+
+function renderGalleryList() {
+    const wrap = document.getElementById("gallery-list");
+    if (!_galleryState.length) {
+        wrap.innerHTML = "";
+        return;
+    }
+    wrap.innerHTML = _galleryState
+        .map(
+            (it, i) => `
+            <div class="gallery-item" draggable="true" data-idx="${i}"
+                ondragstart="galleryDragStart(event)"
+                ondragover="galleryDragOver(event)"
+                ondrop="galleryDrop(event)"
+                ondragend="galleryDragEnd(event)">
+                <img src="${it.preview}" alt="">
+                <button type="button" class="gallery-item-rm" onclick="event.stopPropagation(); removeGalleryItem(${i})" title="Quitar">×</button>
+            </div>`,
+        )
+        .join("");
+}
+
+function galleryDragStart(e) {
+    _dragSrcIdx = +e.currentTarget.dataset.idx;
+    e.currentTarget.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+}
+function galleryDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+}
+function galleryDrop(e) {
+    e.preventDefault();
+    const targetIdx = +e.currentTarget.dataset.idx;
+    if (_dragSrcIdx === null || _dragSrcIdx === targetIdx) return;
+    const moved = _galleryState.splice(_dragSrcIdx, 1)[0];
+    _galleryState.splice(targetIdx, 0, moved);
+    _dragSrcIdx = null;
+    renderGalleryList();
+}
+function galleryDragEnd(e) {
+    e.currentTarget.classList.remove("dragging");
+}
+
 /* ── UPLOAD/EDIT MODAL ── */
 function openModal(file = null) {
     _editingId = file ? file.id : null;
@@ -148,7 +229,7 @@ function openModal(file = null) {
     document.getElementById("f-name").value = file ? file.name : "";
     document.getElementById("f-desc").value = file ? file.description || "" : "";
 
-    ["f-zip", "f-cover", "f-bg"].forEach((id) => (document.getElementById(id).value = ""));
+    ["f-zip", "f-cover", "f-bg", "f-gallery"].forEach((id) => (document.getElementById(id).value = ""));
     document.getElementById("zip-name").textContent = file
         ? file.file_name + " (actual, sube uno nuevo para reemplazar)"
         : "";
@@ -170,6 +251,8 @@ function openModal(file = null) {
         prevBg.style.display = "none";
     }
 
+    resetGalleryState(file?.gallery || []);
+
     const linksContainer = document.getElementById("links-container");
     const links = file && file.links && file.links.length ? file.links : [""];
     linksContainer.innerHTML = links
@@ -182,8 +265,11 @@ function openModal(file = null) {
         )
         .join("");
 
-    document.getElementById("upload-btn").disabled = false;
-    document.getElementById("upload-btn").textContent = file ? "Guardar cambios" : "Subir archivo";
+    const btn = document.getElementById("upload-btn");
+    btn.disabled = false;
+    btn.classList.remove("uploading");
+    btn.style.removeProperty("--upload-progress");
+    btn.textContent = file ? "Guardar cambios" : "Subir archivo";
     document.querySelector(".modal-title").textContent = file ? "Editar Archivo" : "Subir Archivo";
 
     document.getElementById("modal-overlay").classList.add("active");
@@ -236,6 +322,13 @@ function removeLink(btn) {
     }
 }
 
+/* ── Barra de progreso del botón ── */
+function setUploadProgress(btn, pct, label = "Subiendo") {
+    const clamped = Math.max(0, Math.min(100, pct));
+    btn.style.setProperty("--upload-progress", clamped + "%");
+    btn.textContent = `${label}… ${Math.round(clamped)}%`;
+}
+
 /* ── Submit (crear o editar) ── */
 async function doUpload() {
     const name = document.getElementById("f-name").value.trim();
@@ -270,17 +363,57 @@ async function doUpload() {
 
     const btn = document.getElementById("upload-btn");
     btn.disabled = true;
-    btn.textContent = "Subiendo…";
+    btn.classList.add("uploading");
+    setUploadProgress(btn, 0);
     showToast("Subiendo archivos…");
 
     try {
         const wrappedZip = zip ? await wrapZipWithName(zip, name) : null;
 
-        const [fileUrl, coverUrl, bgUrl] = await Promise.all([
-            wrappedZip ? uploadZipToR2(wrappedZip) : Promise.resolve(null),
-            cover ? uploadToBucket(BUCKET_IMAGES, cover) : Promise.resolve(null),
-            bg ? uploadToBucket(BUCKET_IMAGES, bg) : Promise.resolve(null),
-        ]);
+        /* ── arma la lista de tareas de subida para ponderar el progreso por tamaño ── */
+        const tasks = [];
+        if (wrappedZip) tasks.push({ type: "zip", file: wrappedZip });
+        if (cover) tasks.push({ type: "cover", file: cover });
+        if (bg) tasks.push({ type: "bg", file: bg });
+        _galleryState.forEach((it, idx) => {
+            if (it.file) tasks.push({ type: "gallery", file: it.file, idx });
+        });
+
+        const totalBytes = tasks.reduce((s, t) => s + t.file.size, 0) || 1;
+        const loadedByTask = tasks.map(() => 0);
+
+        const updateOverall = () => {
+            const loaded = loadedByTask.reduce((a, b) => a + b, 0);
+            setUploadProgress(btn, (loaded / totalBytes) * 100);
+        };
+
+        const results = await Promise.all(
+            tasks.map((t, i) => {
+                const onProgress = (loaded) => {
+                    loadedByTask[i] = loaded;
+                    updateOverall();
+                };
+                const uploadFn =
+                    t.type === "zip"
+                        ? uploadZipToR2(t.file, onProgress)
+                        : uploadToBucket(BUCKET_IMAGES, t.file, onProgress);
+                return uploadFn.then((url) => ({ ...t, url }));
+            }),
+        );
+
+        const fileUrl = results.find((r) => r.type === "zip")?.url || null;
+        const coverUrl = results.find((r) => r.type === "cover")?.url || null;
+        const bgUrl = results.find((r) => r.type === "bg")?.url || null;
+        const galleryResults = results.filter((r) => r.type === "gallery");
+
+        /* reconstruye la galería final respetando el orden definido en _galleryState */
+        const finalGallery = _galleryState
+            .map((it, idx) => {
+                if (it.url) return it.url;
+                const uploaded = galleryResults.find((r) => r.idx === idx);
+                return uploaded ? uploaded.url : null;
+            })
+            .filter(Boolean);
 
         const record = {
             name,
@@ -289,6 +422,7 @@ async function doUpload() {
             file_url: fileUrl || existing.file_url,
             cover_url: coverUrl || existing.cover_url,
             bg_url: bgUrl || (existing ? existing.bg_url : null) || coverUrl || existing?.cover_url,
+            gallery: finalGallery,
             links,
             updated_at: new Date().toISOString(),
         };
@@ -302,6 +436,7 @@ async function doUpload() {
 
         if (error) throw error;
 
+        setUploadProgress(btn, 100, "Listo");
         closeModal();
         renderAdmin();
         showToast(isEdit ? "¡Cambios guardados!" : "¡Archivo subido correctamente!", "success");
@@ -309,6 +444,8 @@ async function doUpload() {
         console.error("Upload error:", err);
         showToast("Error al guardar el archivo", "error");
         btn.disabled = false;
+        btn.classList.remove("uploading");
+        btn.style.removeProperty("--upload-progress");
         btn.textContent = isEdit ? "Guardar cambios" : "Subir archivo";
     }
 }

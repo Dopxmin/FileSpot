@@ -93,11 +93,26 @@
                 <p class="section-heading">Descripción</p>
                 <p class="detail-description" id="d-desc"></p>
 
+                <div id="d-gallery-sec" class="gallery-section" style="display: none">
+                    <p class="section-heading">Galería</p>
+                    <div class="gallery-viewer" id="d-gallery"></div>
+                </div>
+
                 <div id="d-videos-sec" class="videos-section" style="display: none">
                     <p class="section-heading">Videos donde se usa este archivo</p>
                     <div class="videos-grid" id="d-videos"></div>
                 </div>
             </div>
+        </div>
+
+        <div
+            class="lightbox-overlay hidden"
+            id="lightbox-overlay"
+            onclick="if (event.target === this) closeLightbox();">
+            <button class="lightbox-nav lightbox-prev" onclick="lightboxNav(-1)" aria-label="Anterior">‹</button>
+            <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+            <button class="lightbox-nav lightbox-next" onclick="lightboxNav(1)" aria-label="Siguiente">›</button>
+            <button class="lightbox-close" onclick="closeLightbox()" aria-label="Cerrar">×</button>
         </div>
 
         <div class="toast" id="toast"></div>
