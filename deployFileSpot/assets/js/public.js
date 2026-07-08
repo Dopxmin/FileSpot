@@ -71,6 +71,10 @@ async function openDetail(id) {
 
     const gsec = document.getElementById("d-gallery-sec");
     const ggrid = document.getElementById("d-gallery");
+    const gwrap = document.getElementById("d-gallery-wrap");
+    const gmore = document.getElementById("d-gallery-more");
+    const GALLERY_COLLAPSE_THRESHOLD = 6; // a partir de 2 filas completas, degrada el resto
+
     if (f.gallery?.length) {
         gsec.style.display = "";
         _currentGallery = f.gallery;
@@ -80,8 +84,23 @@ async function openDetail(id) {
                     `<img class="gallery-thumb" src="${url}" alt="Vista previa ${i + 1}" loading="lazy" onclick="openLightbox(${i})">`,
             )
             .join("");
+
+        const shouldCollapse = f.gallery.length > GALLERY_COLLAPSE_THRESHOLD;
+        gwrap.classList.toggle("collapsed", shouldCollapse);
+        if (shouldCollapse) {
+            gmore.style.display = "inline-flex";
+            gmore.textContent = `Ver las ${f.gallery.length} capturas`;
+            gmore.onclick = () => {
+                gwrap.classList.remove("collapsed");
+                gmore.style.display = "none";
+            };
+        } else {
+            gmore.style.display = "none";
+        }
     } else {
         gsec.style.display = "none";
+        gwrap.classList.remove("collapsed");
+        gmore.style.display = "none";
         _currentGallery = [];
     }
 

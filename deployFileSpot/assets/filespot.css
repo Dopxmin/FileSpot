@@ -1326,6 +1326,55 @@ textarea.form-input {
     }
 }
 
+/* ── Galería colapsada: a partir de la 3ra fila se degrada hacia el fondo
+   para no ocupar tanto espacio cuando hay muchas capturas ── */
+.gallery-viewer-wrap {
+    position: relative;
+}
+.gallery-viewer-wrap.collapsed {
+    max-height: 420px;
+    overflow: hidden;
+}
+.gallery-viewer-wrap.collapsed::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 160px;
+    background: linear-gradient(to bottom, transparent 0%, var(--dark) 90%);
+    pointer-events: none;
+}
+.gallery-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: -34px auto 0;
+    position: relative;
+    z-index: 2;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface-hover-strong);
+    border: 1px solid var(--border-default);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 8px 20px;
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background var(--transition-fast),
+        border-color var(--transition-fast);
+}
+.gallery-more-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
 /* ── Lightbox ── */
 .lightbox-overlay {
     position: fixed;
