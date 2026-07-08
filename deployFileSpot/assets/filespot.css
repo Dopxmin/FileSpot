@@ -1292,30 +1292,37 @@ textarea.form-input {
     margin-bottom: 40px;
 }
 .gallery-viewer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
 }
 .gallery-thumb {
-    width: 84px;
-    height: 84px;
+    width: 100%;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     border: 1px solid var(--glass-border);
     cursor: pointer;
     transition:
         transform var(--transition-fast),
-        border-color var(--transition-fast);
+        border-color var(--transition-fast),
+        box-shadow var(--transition-fast);
     background: var(--dark-light);
 }
 .gallery-thumb:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     border-color: rgba(232, 237, 242, 0.3);
+    box-shadow: var(--shadow-card);
 }
 @media (max-width: 680px) {
-    .gallery-thumb {
-        width: 68px;
-        height: 68px;
+    .gallery-viewer {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+    }
+}
+@media (max-width: 420px) {
+    .gallery-viewer {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -1424,18 +1431,55 @@ textarea.form-input {
     background: var(--red);
 }
 
-/* ── Botón de subida con barra de progreso ── */
+/* ── Botón de subida con barra de progreso brillosa ──
+   3 capas de fondo (la primera pinta encima):
+   1) rayas diagonales animadas -> solo visibles donde la máscara es transparente (parte ya cargada)
+   2) máscara oscura que cubre la parte pendiente de cargar
+   3) el gradiente accent original de fondo */
 .btn-accent.uploading {
     --upload-progress: 0%;
     position: relative;
     background:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.9) 0px,
+            rgba(255, 255, 255, 0.9) 8px,
+            rgba(255, 255, 255, 0.45) 8px,
+            rgba(255, 255, 255, 0.45) 16px
+        ),
         linear-gradient(
             to right,
-            rgba(255, 255, 255, 0.32) 0%,
-            rgba(255, 255, 255, 0.32) var(--upload-progress),
+            transparent 0%,
             transparent var(--upload-progress),
-            transparent 100%
+            rgba(16, 22, 48, 0.62) var(--upload-progress),
+            rgba(16, 22, 48, 0.62) 100%
         ),
         var(--gradient-accent);
-    transition: none;
+    background-size:
+        32px 32px,
+        100% 100%,
+        100% 100%;
+    background-position:
+        0 0,
+        0 0,
+        0 0;
+    box-shadow:
+        0 0 18px rgba(255, 255, 255, 0.45),
+        0 0 4px rgba(255, 255, 255, 0.6) inset;
+    transition: box-shadow var(--transition-base);
+    animation: upload-shine 0.7s linear infinite;
+}
+@keyframes upload-shine {
+    from {
+        background-position:
+            0 0,
+            0 0,
+            0 0;
+    }
+    to {
+        background-position:
+            32px 0,
+            0 0,
+            0 0;
+    }
 }
