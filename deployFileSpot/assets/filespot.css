@@ -172,6 +172,8 @@ body {
     color: var(--text);
     overflow-x: hidden;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -807,6 +809,10 @@ textarea.form-input {
 .page-main {
     padding-top: calc(var(--header-h) + 2rem);
     padding-bottom: 5rem;
+    flex: 1 0 auto;
+}
+.footer {
+    flex-shrink: 0;
 }
 .section-bar {
     margin-bottom: var(--space-xl);
@@ -1593,11 +1599,20 @@ textarea.form-input {
     }
 }
 
-/* ===== FOOTER ===== */
+/* ════════════════════════════════════
+   FOOTER
+════════════════════════════════════ */
 .footer {
     background: var(--dark-mid);
     border-top: 1px solid var(--glass-border);
     padding-top: var(--space-xl);
+}
+
+.header-container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0 var(--container-pad);
 }
 
 .footer-content {
@@ -1607,7 +1622,13 @@ textarea.form-input {
     padding-bottom: var(--space-xl);
 }
 
-.footer-brand .logo {
+.footer-brand .logo,
+.footer .logo {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    letter-spacing: var(--tracking-wider);
+    color: var(--accent-purple);
+    text-transform: uppercase;
     display: inline-block;
     margin-bottom: var(--space-sm);
 }
@@ -1624,13 +1645,17 @@ textarea.form-input {
     font-size: var(--text-xs) !important;
 }
 
+/* Se sobreescribe font-family aquí porque la regla global h1-h6
+   aplica Bebas Neue por defecto y aplasta este encabezado */
 .footer-links h4,
 .footer-social h4 {
+    font-family: var(--font-body);
     font-size: 0.9375rem;
     margin-bottom: var(--space-md);
     color: var(--text);
     font-weight: 600;
     letter-spacing: 0.02em;
+    text-transform: none;
 }
 
 .footer-links a {
@@ -1643,10 +1668,6 @@ textarea.form-input {
 
 .footer-links a:hover {
     color: var(--accent-purple);
-}
-
-.footer-social h4 {
-    margin-bottom: var(--space-md);
 }
 
 .social-icons {
@@ -1683,4 +1704,10 @@ textarea.form-input {
 .footer-bottom p {
     color: var(--text-muted);
     font-size: var(--text-xs);
+}
+
+@media (min-width: 680px) {
+    .footer-content {
+        grid-template-columns: 2fr 1fr 1fr;
+    }
 }
