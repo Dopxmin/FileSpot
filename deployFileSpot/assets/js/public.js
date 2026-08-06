@@ -237,7 +237,7 @@ function updateDownloadButton(f) {
         } else {
             btn.disabled = true;
             btn.classList.add("btn-cooldown");
-            btn.innerHTML = `⏳ Espera ${Math.ceil(remaining / 1000)}s`;
+            btn.innerHTML = `Espera ${Math.ceil(remaining / 1000)}s`;
         }
     };
 
