@@ -1270,6 +1270,29 @@ textarea.form-input {
     color: var(--asvel);
 }
 
+.btn-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(16, 22, 48, 0.25);
+    border-top-color: var(--dark);
+    border-radius: 50%;
+    display: inline-block;
+    animation: btn-spin 0.6s linear infinite;
+}
+@keyframes btn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.btn-accent.btn-loading {
+    opacity: 0.85;
+    cursor: wait;
+}
+.btn-accent.btn-cooldown {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* Admin file list */
 .admin-file-item {
     display: flex;

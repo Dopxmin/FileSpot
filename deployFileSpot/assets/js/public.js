@@ -74,6 +74,7 @@ async function openDetail(id) {
 
     document.getElementById("d-dl-btn").onclick = () => downloadFile(f);
     document.getElementById("d-dl-count").textContent = `${f.downloads || 0} descargas`;
+    updateDownloadButton(f); // por si ya estaba en cooldown de una descarga previa
     document.getElementById("d-likes").textContent = f.likes || 0;
     document.getElementById("d-dislikes").textContent = f.dislikes || 0;
 
@@ -141,6 +142,7 @@ async function openDetail(id) {
 
 function closeDetail() {
     document.getElementById("detail-overlay").classList.add("hidden");
+    clearInterval(_cooldownInterval);
 }
 
 /* ── Reacciones ── */
@@ -205,10 +207,60 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDetail();
 });
 
+// Descarga con cooldown para evitar spam de descargas
+const DOWNLOAD_COOLDOWN_MS = 15000; // 15s
+let _cooldownInterval = null;
+
+function getCooldownRemaining(fileId) {
+    const end = parseInt(localStorage.getItem(`vels_dl_cooldown_${fileId}`) || "0", 10);
+    return Math.max(0, end - Date.now());
+}
+
+function startCooldown(fileId) {
+    localStorage.setItem(`vels_dl_cooldown_${fileId}`, String(Date.now() + DOWNLOAD_COOLDOWN_MS));
+}
+
+/* Pinta el botón según si hay cooldown activo, y lo va actualizando cada segundo */
+function updateDownloadButton(f) {
+    const btn = document.getElementById("d-dl-btn");
+    if (!btn || currentDetailId !== f.id) return;
+
+    clearInterval(_cooldownInterval);
+
+    const tick = () => {
+        const remaining = getCooldownRemaining(f.id);
+        if (remaining <= 0) {
+            clearInterval(_cooldownInterval);
+            btn.disabled = false;
+            btn.classList.remove("btn-cooldown");
+            btn.innerHTML = "⬇ Descargar";
+        } else {
+            btn.disabled = true;
+            btn.classList.add("btn-cooldown");
+            btn.innerHTML = `⏳ Espera ${Math.ceil(remaining / 1000)}s`;
+        }
+    };
+
+    tick();
+    _cooldownInterval = setInterval(tick, 1000);
+}
+
 /* ── Download ── */
 async function downloadFile(f) {
+    const remaining = getCooldownRemaining(f.id);
+    if (remaining > 0) {
+        showToast(`Espera ${Math.ceil(remaining / 1000)}s antes de volver a descargar`, "error");
+        return;
+    }
+
+    const btn = document.getElementById("d-dl-btn");
+    if (btn) {
+        btn.disabled = true;
+        btn.classList.add("btn-loading");
+        btn.innerHTML = `<span class="btn-spinner"></span> Preparando…`;
+    }
+
     try {
-        showToast("Preparando descarga…");
         const res = await fetch(f.file_url);
         if (!res.ok) throw new Error("No se pudo descargar el archivo");
         const blob = await res.blob();
@@ -228,13 +280,17 @@ async function downloadFile(f) {
         if (!error) {
             f.downloads = newCount;
             document.getElementById("d-dl-count").textContent = `${newCount} descargas`;
-
             const gridDownloads = document.getElementById(`grid-downloads-${f.id}`);
             if (gridDownloads) gridDownloads.textContent = newCount;
         }
+
+        startCooldown(f.id);
     } catch (err) {
         console.error(err);
         showToast("Error al descargar", "error");
+    } finally {
+        btn?.classList.remove("btn-loading");
+        updateDownloadButton(f); // repinta: si hubo éxito entra en cooldown, si falló vuelve a "Descargar"
     }
 }
 
