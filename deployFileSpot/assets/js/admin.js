@@ -230,12 +230,9 @@ function openModal(file = null) {
     document.getElementById("f-desc").value = file ? file.description || "" : "";
 
     ["f-zip", "f-cover", "f-bg", "f-gallery"].forEach((id) => (document.getElementById(id).value = ""));
-    document.getElementById("zip-name").textContent = file
-        ? file.file_name + " (actual, sube uno nuevo para reemplazar)"
-        : "";
+    document.getElementById("zip-name").textContent = file ? file.file_name + " (actual, sube uno nuevo para reemplazar)" : "";
     document.getElementById("cover-name").textContent = file ? "Imagen actual (sube una nueva para reemplazar)" : "";
-    document.getElementById("bg-name").textContent =
-        file && file.bg_url ? "Imagen actual (sube una nueva para reemplazar)" : "";
+    document.getElementById("bg-name").textContent = file && file.bg_url ? "Imagen actual (sube una nueva para reemplazar)" : "";
 
     const prevCover = document.getElementById("prev-cover");
     const prevBg = document.getElementById("prev-bg");
@@ -357,9 +354,7 @@ async function doUpload() {
         return;
     }
 
-    const links = [...document.querySelectorAll("#links-container .link-row input")]
-        .map((i) => i.value.trim())
-        .filter(Boolean);
+    const links = [...document.querySelectorAll("#links-container .link-row input")].map((i) => i.value.trim()).filter(Boolean);
 
     const btn = document.getElementById("upload-btn");
     btn.disabled = true;
@@ -393,10 +388,7 @@ async function doUpload() {
                     loadedByTask[i] = loaded;
                     updateOverall();
                 };
-                const uploadFn =
-                    t.type === "zip"
-                        ? uploadZipToR2(t.file, onProgress)
-                        : uploadToBucket(BUCKET_IMAGES, t.file, onProgress);
+                const uploadFn = t.type === "zip" ? uploadZipToR2(t.file, onProgress) : uploadToBucket(BUCKET_IMAGES, t.file, onProgress);
                 return uploadFn.then((url) => ({ ...t, url }));
             }),
         );

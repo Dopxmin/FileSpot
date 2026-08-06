@@ -6,6 +6,7 @@
 let _files = [];
 let _currentGallery = [];
 let _currentGalleryIdx = 0;
+let currentDetailId = null;
 
 /* RENDER PUBLIC GRID */
 async function renderGrid() {
@@ -34,27 +35,28 @@ async function renderGrid() {
         return;
     }
 
-    grid.innerHTML = files
-        .map(
-            (f) => `
-            <div class="file-card" onclick="openDetail('${f.id}')">
-            <img class="card-banner" src="${f.bg_url || f.cover_url}" alt="${esc(f.name)}" loading="lazy">
-            <div class="card-body">
-                <img class="card-thumb" src="${f.cover_url}" alt="" loading="lazy">
-                <div class="card-meta">
-                <h3>${esc(f.name)}</h3>
-                <p>${esc(f.description)}</p>
-                ${
-                    f.links?.length
-                        ? `<span class="card-badge">▶ ${f.links.length} video${f.links.length > 1 ? "s" : ""}</span>`
-                        : ""
-                }
-                </div>
+    grid.innerHTML = files.map((f) => renderCard(f)).join("");
+}
+
+function renderCard(f) {
+    return `
+        <div class="file-card" onclick="openDetail('${f.id}')">
+        <img class="card-banner" src="${f.bg_url || f.cover_url}" alt="${esc(f.name)}" loading="lazy">
+        <div class="card-body">
+            <img class="card-thumb" src="${f.cover_url}" alt="" loading="lazy">
+            <div class="card-meta">
+            <h3>${esc(f.name)}</h3>
+            <p>${esc(f.description)}</p>
+            ${f.links?.length ? `<span class="card-badge">▶ ${f.links.length} video${f.links.length > 1 ? "s" : ""}</span>` : ""}
+            <div class="card-reactions" onclick="event.stopPropagation()">
+                <button onclick="handleReaction('${f.id}', 'like')">👍 <span id="grid-likes-${f.id}">${f.likes || 0}</span></button>
+                <button onclick="handleReaction('${f.id}', 'dislike')">👎 <span id="grid-dislikes-${f.id}">${f.dislikes || 0}</span></button>
+                <span>⬇ ${f.downloads || 0}</span>
             </div>
             </div>
-        `,
-        )
-        .join("");
+        </div>
+        </div>
+    `;
 }
 
 /* DETAIL VIEW */
@@ -62,18 +64,35 @@ async function openDetail(id) {
     const f = _files.find((x) => x.id === id);
     if (!f) return;
 
+    currentDetailId = id;
+
     document.getElementById("d-bg").src = f.bg_url || f.cover_url;
     document.getElementById("d-cover").src = f.cover_url;
     document.getElementById("d-title").textContent = f.name;
     document.getElementById("d-desc").textContent = f.description || "";
 
     document.getElementById("d-dl-btn").onclick = () => downloadFile(f);
+    document.getElementById("d-dl-count").textContent = `${f.downloads || 0} descargas`;
+    document.getElementById("d-likes").textContent = f.likes || 0;
+    document.getElementById("d-dislikes").textContent = f.dislikes || 0;
+
+    // Preguntamos al backend si esta IP ya reaccionó, para pintar el botón activo
+    document.getElementById("d-like-btn").classList.remove("active-like");
+    document.getElementById("d-dislike-btn").classList.remove("active-dislike");
+    try {
+        const res = await fetch(`/.netlify/functions/react?file_id=${id}`);
+        const { userReaction } = await res.json();
+        if (userReaction === "like") document.getElementById("d-like-btn").classList.add("active-like");
+        if (userReaction === "dislike") document.getElementById("d-dislike-btn").classList.add("active-dislike");
+    } catch (err) {
+        console.error("No se pudo consultar la reacción:", err);
+    }
 
     const gsec = document.getElementById("d-gallery-sec");
     const ggrid = document.getElementById("d-gallery");
     const gwrap = document.getElementById("d-gallery-wrap");
     const gmore = document.getElementById("d-gallery-more");
-    const GALLERY_COLLAPSE_THRESHOLD = 6; // a partir de 2 filas completas, degrada el resto
+    const GALLERY_COLLAPSE_THRESHOLD = 6;
 
     if (f.gallery?.length) {
         gsec.style.display = "";
@@ -123,6 +142,41 @@ function closeDetail() {
     document.getElementById("detail-overlay").classList.add("hidden");
 }
 
+/* ── Reacciones ── */
+async function handleReaction(fileId, reaction) {
+    try {
+        const res = await fetch("/.netlify/functions/react", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ file_id: fileId, reaction }),
+        });
+        if (!res.ok) throw new Error("Fallo la reacción");
+        const { likes, dislikes, userReaction } = await res.json();
+
+        // Actualiza la copia local para que el grid y el detalle queden sincronizados
+        const f = _files.find((x) => x.id === fileId);
+        if (f) {
+            f.likes = likes;
+            f.dislikes = dislikes;
+        }
+
+        const gridLikes = document.getElementById(`grid-likes-${fileId}`);
+        const gridDislikes = document.getElementById(`grid-dislikes-${fileId}`);
+        if (gridLikes) gridLikes.textContent = likes;
+        if (gridDislikes) gridDislikes.textContent = dislikes;
+
+        if (currentDetailId === fileId) {
+            document.getElementById("d-likes").textContent = likes;
+            document.getElementById("d-dislikes").textContent = dislikes;
+            document.getElementById("d-like-btn").classList.toggle("active-like", userReaction === "like");
+            document.getElementById("d-dislike-btn").classList.toggle("active-dislike", userReaction === "dislike");
+        }
+    } catch (err) {
+        console.error(err);
+        showToast("Error al reaccionar", "error");
+    }
+}
+
 /* ── Lightbox de galería ── */
 function openLightbox(i) {
     if (!_currentGallery.length) return;
@@ -150,8 +204,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDetail();
 });
 
-/* ── Download ZIP — se descarga como blob para forzar el nombre correcto,
-   ya que el atributo `download` del navegador se ignora en links cross-origin ── */
+/* ── Download ── */
 async function downloadFile(f) {
     try {
         showToast("Preparando descarga…");
@@ -169,6 +222,13 @@ async function downloadFile(f) {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
 
         showToast("Descarga iniciada");
+
+        // Contador de descargas: sin dedupe, sube siempre que se complete la descarga
+        const { data: newCount, error } = await sb.rpc("increment_downloads", { p_file_id: f.id });
+        if (!error) {
+            f.downloads = newCount;
+            document.getElementById("d-dl-count").textContent = `${newCount} descargas`;
+        }
     } catch (err) {
         console.error(err);
         showToast("Error al descargar", "error");

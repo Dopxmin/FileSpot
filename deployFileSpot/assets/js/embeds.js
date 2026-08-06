@@ -1,6 +1,5 @@
 /* ════════════════════════════════════
    VIDEO EMBEDS
-   Solo se usa en index.html
 ════════════════════════════════════ */
 async function buildEmbed(url) {
     const ttMatch = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);

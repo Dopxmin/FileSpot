@@ -1,6 +1,5 @@
 /* ════════════════════════════════════
    HEADER — Mobile menu + scroll effect
-   Solo se usa en index.html (admin.html tiene su propio header sin menú móvil)
 ════════════════════════════════════ */
 const mobileMenuBtn = document.getElementById("mobileMenuBtn");
 const mobileNav = document.getElementById("mobileNav");

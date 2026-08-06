@@ -11,7 +11,8 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
             href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700&display=swap"
-            rel="stylesheet" />
+            rel="stylesheet"
+        />
         <link rel="stylesheet" href="assets/filespot.css" />
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     </head>
@@ -33,7 +34,8 @@
                         stroke="currentColor"
                         stroke-width="2"
                         stroke-linecap="round"
-                        stroke-linejoin="round">
+                        stroke-linejoin="round"
+                    >
                         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                         <polyline points="15 3 21 3 21 9"></polyline>
                         <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -41,9 +43,7 @@
                     Discord
                 </a>
 
-                <button class="vels-mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
-                    <span></span><span></span><span></span>
-                </button>
+                <button class="vels-mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
             </div>
 
             <nav class="vels-mobile-nav" id="mobileNav">
@@ -84,6 +84,15 @@
                 <div class="detail-actions">
                     <button class="btn btn-ghost" onclick="closeDetail()">← Volver</button>
                     <button class="btn btn-accent" id="d-dl-btn">⬇ Descargar</button>
+                    <span class="download-count" id="d-dl-count">0 descargas</span>
+                    <div class="reactions" id="d-reactions">
+                        <button class="reaction-btn" id="d-like-btn" onclick="handleReaction(currentDetailId, 'like')">
+                            👍 <span id="d-likes">0</span>
+                        </button>
+                        <button class="reaction-btn" id="d-dislike-btn" onclick="handleReaction(currentDetailId, 'dislike')">
+                            👎 <span id="d-dislikes">0</span>
+                        </button>
+                    </div>
                 </div>
 
                 <p class="section-heading">Descripción</p>
@@ -104,10 +113,7 @@
             </div>
         </div>
 
-        <div
-            class="lightbox-overlay hidden"
-            id="lightbox-overlay"
-            onclick="if (event.target === this) closeLightbox();">
+        <div class="lightbox-overlay hidden" id="lightbox-overlay" onclick="if (event.target === this) closeLightbox();">
             <button class="lightbox-nav lightbox-prev" onclick="lightboxNav(-1)" aria-label="Anterior">‹</button>
             <img class="lightbox-img" id="lightbox-img" src="" alt="" />
             <button class="lightbox-nav lightbox-next" onclick="lightboxNav(1)" aria-label="Siguiente">›</button>

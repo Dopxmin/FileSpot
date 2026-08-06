@@ -1,6 +1,5 @@
 /* ════════════════════════════════════
    SUPABASE CONFIG
-   Compartido entre index.html y admin.html
 ════════════════════════════════════ */
 const SUPABASE_URL = "__SUPABASE_URL__";
 const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";

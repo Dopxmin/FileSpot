@@ -1,6 +1,5 @@
 /* ════════════════════════════════════
    UTILS
-   Compartido entre index.html y admin.html
 ════════════════════════════════════ */
 function esc(s) {
     if (!s) return "";
