@@ -41,18 +41,19 @@ async function renderGrid() {
 function renderCard(f) {
     return `
         <div class="file-card" onclick="openDetail('${f.id}')">
-        <img class="card-banner" src="${f.bg_url || f.cover_url}" alt="${esc(f.name)}" loading="lazy">
+        <div class="card-banner" style="background-image:url('${f.bg_url || f.cover_url}')">
+            <div class="card-stats-overlay" onclick="event.stopPropagation()">
+                <button onclick="handleReaction('${f.id}', 'like')">👍 <span id="grid-likes-${f.id}">${f.likes || 0}</span></button>
+                <button onclick="handleReaction('${f.id}', 'dislike')">👎 <span id="grid-dislikes-${f.id}">${f.dislikes || 0}</span></button>
+                <span>⬇ ${f.downloads || 0}</span>
+            </div>
+        </div>
         <div class="card-body">
             <img class="card-thumb" src="${f.cover_url}" alt="" loading="lazy">
             <div class="card-meta">
             <h3>${esc(f.name)}</h3>
             <p>${esc(f.description)}</p>
             ${f.links?.length ? `<span class="card-badge">▶ ${f.links.length} video${f.links.length > 1 ? "s" : ""}</span>` : ""}
-            <div class="card-reactions" onclick="event.stopPropagation()">
-                <button onclick="handleReaction('${f.id}', 'like')">👍 <span id="grid-likes-${f.id}">${f.likes || 0}</span></button>
-                <button onclick="handleReaction('${f.id}', 'dislike')">👎 <span id="grid-dislikes-${f.id}">${f.dislikes || 0}</span></button>
-                <span>⬇ ${f.downloads || 0}</span>
-            </div>
             </div>
         </div>
         </div>
