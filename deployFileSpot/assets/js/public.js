@@ -45,7 +45,7 @@ function renderCard(f) {
             <div class="card-stats-overlay" onclick="event.stopPropagation()">
                 <button onclick="handleReaction('${f.id}', 'like')">👍 <span id="grid-likes-${f.id}">${f.likes || 0}</span></button>
                 <button onclick="handleReaction('${f.id}', 'dislike')">👎 <span id="grid-dislikes-${f.id}">${f.dislikes || 0}</span></button>
-                <span>⬇ ${f.downloads || 0}</span>
+                <span>⬇ <span id="grid-downloads-${f.id}">${f.downloads || 0}</span></span>
             </div>
         </div>
         <div class="card-body">
@@ -224,11 +224,13 @@ async function downloadFile(f) {
 
         showToast("Descarga iniciada");
 
-        // Contador de descargas: sin dedupe, sube siempre que se complete la descarga
         const { data: newCount, error } = await sb.rpc("increment_downloads", { p_file_id: f.id });
         if (!error) {
             f.downloads = newCount;
             document.getElementById("d-dl-count").textContent = `${newCount} descargas`;
+
+            const gridDownloads = document.getElementById(`grid-downloads-${f.id}`);
+            if (gridDownloads) gridDownloads.textContent = newCount;
         }
     } catch (err) {
         console.error(err);
